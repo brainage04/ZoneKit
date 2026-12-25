@@ -68,7 +68,7 @@ cat >"$entry" <<EOF
 Type=Application
 Name=$title
 Comment=$comment
-Exec=$launcher
+Exec="$launcher"
 Icon=$id
 Terminal=false
 Categories=$categories

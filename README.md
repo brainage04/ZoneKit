@@ -101,7 +101,7 @@ Delivery is at least once. A process can stop after the server accepts an event 
 
 Home coordinates live only in app-private storage on the device. They are not sent to the server or committed to this repo. The wire DTO contains only the role, transition, event ID and timestamp.
 
-The bearer token lives in the same app-private store. The app does not log it. Cloud backup and Android device-to-device transfer exclude app data, including the state file and temporary writes. Cleartext HTTP is permitted only for tailnet device names under `ts.net`. The client rejects the public `ts.net` apex over HTTP, including a trailing dot. Other hosts require HTTPS. The client also accepts HTTP to `127.0.0.1` for tests, which the Android app's network policy still blocks.
+The bearer token lives in the same app-private store. The app does not log it. Cloud backup and Android device-to-device transfer exclude app data, including the state file and temporary writes. Cleartext HTTP is permitted only for tailnet device names under `ts.net`. The client rejects the public `ts.net` apex over HTTP, including a trailing dot. Other hosts require HTTPS. The client also accepts HTTP to `127.0.0.1`, the device itself, for tests.
 
 ## Known limits
 

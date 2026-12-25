@@ -18,6 +18,7 @@ import com.sun.net.httpserver.HttpServer
 import io.github.brainage04.zonekit.GeoPoint
 import io.github.brainage04.zonekit.android.ZoneFileStores
 import io.github.brainage04.zonekit.android.ZoneStoreState
+import io.github.brainage04.zonekit.android.registrationConfiguration
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.After
@@ -45,17 +46,17 @@ class FocusBlockScreenTest {
         override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
     }
 
-    private class Phone(var allowed: Boolean) : PhoneLocation {
+    private class Phone(var foreground: Boolean, var background: Boolean) : PhoneLocation {
         val calls = CopyOnWriteArrayList<String>()
-        override fun hasForegroundPermission() = allowed
-        override fun hasBackgroundPermission() = allowed
-        override fun hasAllPermissions() = allowed
+        override fun hasForegroundPermission() = foreground
+        override fun hasBackgroundPermission() = background
+        override fun hasAllPermissions() = foreground && background
 
         @Composable
-        override fun rememberPermissionRequests(onAnswer: () -> Unit) = PermissionRequests({ allowed = true; onAnswer() }, {})
+        override fun rememberPermissionRequests(onAnswer: () -> Unit) = PermissionRequests({ foreground = true; onAnswer() }, { background = true; onAnswer() })
         override fun openSettings() { calls += "settings" }
         override fun configure(state: ZoneStoreState) = state.copy(webhookEnabled = true)
-        override fun register(force: Boolean) { calls += "register" }
+        override fun register(force: Boolean) { calls += if (force) "register again" else "register" }
         override fun deliver() { calls += "deliver" }
         override suspend fun currentPoint() = GeoPoint(0.25, 0.25)
     }
@@ -103,15 +104,16 @@ class FocusBlockScreenTest {
 
     @Test fun comingBackRefreshesAndRegistersOnTheSavedServer() {
         store.update { it.copy(serverUrl = url, token = "test-token") }
-        val phone = Phone(allowed = true)
+        val phone = Phone(foreground = true, background = true)
         show(phone)
-        waitFor { shows("Phase: work") && "register" in phone.calls }
+        waitFor { shows("Phase: work") && "register again" in phone.calls }
 
+        store.update { it.copy(registeredConfiguration = it.registrationConfiguration(), registrationInvalidated = false) }
         requests.clear(); phone.calls.clear()
         compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.STARTED }
         compose.waitForIdle()
         compose.runOnUiThread { owner.lifecycle.currentState = Lifecycle.State.RESUMED }
-        waitFor { "GET /v1/state" in requests && "register" in phone.calls }
+        waitFor { "GET /v1/state" in requests && "register again" in phone.calls }
 
         click("I'm at the office")
         waitFor { "deliver" in phone.calls && shows("Pending events: 1") }
@@ -119,11 +121,15 @@ class FocusBlockScreenTest {
         waitFor { store.read().zones.any { it.kind == "home" } }
     }
 
-    @Test fun grantingPermissionRegisters() {
-        val phone = Phone(allowed = false)
+    @Test fun registeringNeedsBothPermissions() {
+        val phone = Phone(foreground = false, background = false)
         show(phone)
         waitFor { shows("Fine and background location permissions required") }
         click("Allow precise location")
-        waitFor { "register" in phone.calls && shows("Precise and background location allowed") }
+        waitFor { shows("Allow background location") }
+        compose.waitForIdle()
+        assertTrue(phone.calls.toString(), phone.calls.none { it.startsWith("register") })
+        click("Allow background location")
+        waitFor { "register again" in phone.calls && shows("Precise and background location allowed") }
     }
 }
