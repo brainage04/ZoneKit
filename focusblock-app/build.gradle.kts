@@ -1,6 +1,6 @@
 import java.util.Properties
 
-plugins { alias(libs.plugins.android.application); alias(libs.plugins.compose.compiler); alias(libs.plugins.kotlin.serialization) }
+plugins { alias(libs.plugins.android.application); alias(libs.plugins.compose.compiler) }
 
 val commonGitDirectory = providers.exec {
     workingDir(rootProject.projectDir)
@@ -13,7 +13,7 @@ fun signingProperty(name: String): String = signingProperties.getProperty(name).
 
 android {
     namespace = "io.github.brainage04.focusblock"
-    compileSdk = 36
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig { applicationId = "io.github.brainage04.focusblock"; minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "1.0.0" }
     signingConfigs {
         create("project") {
@@ -28,20 +28,19 @@ android {
         release { signingConfig = signingConfigs.getByName("project") }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-    buildFeatures { compose = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
 dependencies {
     implementation(project(":zones-android"))
-    implementation(platform(libs.androidx.compose.bom))
+    implementation(project(":focusblock-shared"))
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.ui)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.play.services.location)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
-    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
+    testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
 }

@@ -67,7 +67,7 @@ class GeofenceRegistrar(private val context: Context) {
     }
     private fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
     private fun pendingIntent() = PendingIntent.getBroadcast(context, 0, Intent(context, ZoneGeofenceReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
-    companion object { const val DEFAULT_LOITERING_DELAY_MS = 3 * 60 * 1000 }
+    companion object { const val DEFAULT_LOITERING_DELAY_MS = LOITERING_DELAY_MS }
 }
 private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { continuation ->
     addOnCompleteListener { task ->

@@ -5,7 +5,7 @@ description: Verify the ZoneKit FocusBlock Android screen after changes to offli
 
 ## Doctor
 
-Use Bash in a clean checkout. Set `ANDROID_VERIFY_HOST` to a machine with KVM and `ANDROID_VERIFY_SDK` to its Android SDK. Run `nomad-heavy --status` and require that machine to be ready. Run `ssh "${ANDROID_VERIFY_HOST:?}" "test -w /dev/kvm && test -f '${ANDROID_VERIFY_SDK:?}/system-images/android-35/google_apis/x86_64/system.img'"`. Stop on failure. Keep the emulator lock throughout the run. Use only a fresh mirror with no signing files or previous `build-proof`.
+Use Bash in a clean checkout. Set `ANDROID_VERIFY_HOST` to a machine with KVM, `ANDROID_VERIFY_SDK` to its Android SDK with platform 37.1 and `ANDROID_VERIFY_EMULATOR_SDK` to its SDK with the emulator, which may be the same. Run `nomad-heavy --status` and require that machine to be ready. Run `ssh "${ANDROID_VERIFY_HOST:?}" "test -w /dev/kvm && test -d '${ANDROID_VERIFY_SDK:?}/platforms/android-37.1' && test -f '${ANDROID_VERIFY_EMULATOR_SDK:?}/system-images/android-35/google_apis/x86_64/system.img'"`. Stop on failure. Keep the emulator lock throughout the run. Use only a fresh mirror with no signing files or previous `build-proof`.
 
 ## Launch
 
@@ -18,7 +18,7 @@ host=${ANDROID_VERIFY_HOST:?}
 proof=$(mktemp -d -t zonekit-verify.XXXXXXXX)
 echo "proof=$proof"
 test ! -e build-proof
-setsid --fork --wait nomad-heavy --host "$host" --mem 8G --env ANDROID_HOME="$sdk" --env ANDROID_SDK_ROOT="$sdk" \
+setsid --fork --wait nomad-heavy --host "$host" --mem 8G --env ZONEKIT_EMULATOR_SDK="${ANDROID_VERIFY_EMULATOR_SDK:?}" --env ANDROID_HOME="$sdk" --env ANDROID_SDK_ROOT="$sdk" \
   --lock /tmp/rco-emulator.lock --cleanup --checkout "$PWD" --fetch build-proof -- \
   .omp/skills/verify-zonekit/drive.sh |& tee "$proof/run.log"
 mv build-proof "$proof/frames"

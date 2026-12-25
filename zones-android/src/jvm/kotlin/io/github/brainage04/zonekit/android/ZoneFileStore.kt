@@ -25,7 +25,7 @@ data class ZoneStoreState(
     val deliveryStatus: String = "No events sent",
     val registrationStatus: String = "Zones not registered",
     val transitionTypes: Set<ZoneTransition.Type> = ZoneTransition.Type.entries.toSet(),
-    val loiteringDelayMs: Int = GeofenceRegistrar.DEFAULT_LOITERING_DELAY_MS,
+    val loiteringDelayMs: Int = LOITERING_DELAY_MS,
     val initialTrigger: Int = 0,
     val webhookEnabled: Boolean = false,
     val debounceDwell: Boolean = true,

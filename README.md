@@ -8,7 +8,9 @@ Shared Kotlin geofencing for WestfieldParking, FocusBlock and future Android app
 
 `:zones-android` translates Play Services geofence callbacks into core transitions. `ZoneStore.get(context)` owns one `ZoneFileStore` per app-private file. WorkManager delivers pending events in order.
 
-`:focusblock-app` is a single-screen Compose Material3 companion. It stores home locally, fetches the office zone from the server, and provides lunch, resume and manual office controls.
+`zones-android/src/jvm` holds the store and the HTTP client without Android, so the desktop app compiles it too.
+
+`:focusblock-shared` holds the FocusBlock screen in Compose Multiplatform. `:focusblock-app` is the Android companion. It stores home locally, fetches the office zone from the server, and provides lunch, resume and manual office controls. `:focusblock-desktop` opens the same screen in a window with the server's status, lunch and resume. A computer does not detect its location and sends no office events. It keeps the server address and token in `~/.local/share/focusblock` on Linux.
 
 The server decides whether a date is an office day. The app sends home exit events with the triggering location's timestamp, rather than the delivery time.
 
@@ -99,7 +101,7 @@ Delivery is at least once. A process can stop after the server accepts an event 
 
 Home coordinates live only in app-private storage on the device. They are not sent to the server or committed to this repo. The wire DTO contains only the role, transition, event ID and timestamp.
 
-The bearer token lives in the same app-private store. The app does not log it. Cloud backup and Android device-to-device transfer exclude app data, including the state file and temporary writes. Cleartext HTTP is permitted only for tailnet device names under `ts.net`. The client rejects the public `ts.net` apex over HTTP, including a trailing dot. Other hosts require HTTPS.
+The bearer token lives in the same app-private store. The app does not log it. Cloud backup and Android device-to-device transfer exclude app data, including the state file and temporary writes. Cleartext HTTP is permitted only for tailnet device names under `ts.net`. The client rejects the public `ts.net` apex over HTTP, including a trailing dot. Other hosts require HTTPS. The client also accepts HTTP to `127.0.0.1` for tests, which the Android app's network policy still blocks.
 
 ## Known limits
 
@@ -112,12 +114,12 @@ The bearer token lives in the same app-private store. The app does not log it. C
 
 ## Build
 
-Use the checked-in Gradle wrapper, JDK 17 and Android SDK 36. The minimum Android version is API 26.
+Use the checked-in Gradle wrapper, JDK 17 and Android SDK 37.1, which Compose Multiplatform 1.13.0 needs. `./gradlew :focusblock-desktop:createDistributable` builds the desktop app and `scripts/install-desktop.sh` puts it in the app menu. The minimum Android version is API 26.
 
 Debug and release builds require the app's own `.signing/focusblock.jks` and `.signing/signing.properties` in the main checkout. The properties file contains `storeFile=focusblock.jks`, `storePassword`, `keyAlias` and `keyPassword`. Both files are gitignored. Worktrees resolve this directory through Git's common directory. Missing files fail the signing tasks (`validateSigning*`) with a message naming the file instead of using the host's debug key. Unit tests and compilation need no signing files.
 
 ```sh
-./gradlew :zones-core:test :zones-android:testDebugUnitTest :focusblock-app:testDebugUnitTest :focusblock-app:assembleDebug
+./gradlew :zones-core:test :zones-android:testDebugUnitTest :focusblock-app:testDebugUnitTest :focusblock-desktop:test :focusblock-app:assembleDebug
 ```
 
 The APK is `focusblock-app/build/outputs/apk/debug/focusblock-app-debug.apk`.

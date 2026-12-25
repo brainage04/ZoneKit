@@ -66,8 +66,12 @@ class RoundTwoStatusTest {
             assertTrue(store.states.value.outbox.isEmpty())
         } finally { server.stop(0) }
     }
+    @Test fun tailnetDevicesMayUseHttpAndOthersHttps() {
+        for (url in listOf("http://device.example.ts.net:8787", "http://DEVICE.EXAMPLE.TS.NET", "http://device.example.ts.net.", "https://example.com"))
+            FocusBlockClient(url, "test-token")
+    }
     @Test fun publicTailnetApexWithTrailingDotCannotReceiveCleartextToken() {
-        for (host in listOf("ts.net", "ts.net.", "TS.NET.")) {
+        for (host in listOf("ts.net", "ts.net.", "TS.NET.", "example.com", "evil-ts.net", "ts.net.example.com", "127.0.0.1.example.com")) {
             try { FocusBlockClient("http://$host", "test-token"); fail("Public apex must be rejected") }
             catch (expected: IllegalArgumentException) { assertTrue(expected.message!!.contains("tailnet device")) }
         }

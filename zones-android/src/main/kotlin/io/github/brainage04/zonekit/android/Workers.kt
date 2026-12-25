@@ -1,12 +1,11 @@
+@file:JvmName("WorkersKt")
+@file:JvmMultifileClass
+
 package io.github.brainage04.zonekit.android
 
 import android.content.Context
 import androidx.work.*
 import java.util.concurrent.TimeUnit
-
-const val DELIVERY_RETRY_SECONDS = 30L
-const val AUTHENTICATION_RETRY_SECONDS = 15 * 60L
-const val MAX_RETRY_SECONDS = 5 * 60L
 
 class OutboxWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {

@@ -10,12 +10,15 @@ sealed interface FocusBlockResult {
     data class Refused(val error: String, val status: Int) : FocusBlockResult
     data class Retryable(val error: String) : FocusBlockResult
 }
+private const val LOOPBACK = "127.0.0.1"
+
 class FocusBlockClient(baseUrl: String, token: String) {
     private val http = WebhookEmitter(baseUrl, token)
     init {
         val endpoint = URI(baseUrl)
-        require(endpoint.scheme != "http" || !endpoint.host.trimEnd('.').equals("ts.net", ignoreCase = true)) {
-            "HTTP requires a tailnet device hostname, not ts.net"
+        val host = endpoint.host.trimEnd('.')
+        require(endpoint.scheme != "http" || host.endsWith(".ts.net", ignoreCase = true) || host == LOOPBACK) {
+            "HTTP requires a tailnet device hostname, not ${endpoint.host}"
         }
     }
     fun state() = map(http.request("GET", "/v1/state"))

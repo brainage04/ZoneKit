@@ -2,6 +2,7 @@
 set -euo pipefail
 : "${NOMAD_ALLOC_ID:?Submit this check through nomad-heavy}"
 : "${ANDROID_HOME:?Set ANDROID_HOME to the SDK in Launch}"
+: "${ZONEKIT_EMULATOR_SDK:?Set it to the Android SDK with the emulator}"
 export ANDROID_ADB_SERVER_PORT=5039
 unset ADB_SERVER_SOCKET ANDROID_SERIAL ANDROID_ADB_SERVER_ADDRESS
 port=5584
@@ -9,9 +10,9 @@ serial=emulator-$port
 image='system-images;android-35;google_apis;x86_64'
 boot_seconds=600
 memory_mb=2048
-adb_bin=$ANDROID_HOME/platform-tools/adb
+adb_bin=$ZONEKIT_EMULATOR_SDK/platform-tools/adb
 adb() { "$adb_bin" -s "$serial" "$@"; }
-test -w /dev/kvm && test -f "$ANDROID_HOME/system-images/android-35/google_apis/x86_64/system.img" || { echo 'Need KVM and API 35 Google APIs x86_64' >&2; exit 1; }
+test -w /dev/kvm && test -f "$ZONEKIT_EMULATOR_SDK/system-images/android-35/google_apis/x86_64/system.img" || { echo 'Need KVM and API 35 Google APIs x86_64' >&2; exit 1; }
 listeners=$(ss -H -ltn "sport = :$ANDROID_ADB_SERVER_PORT or sport = :$port or sport = :$((port+1))")
 [[ -z $listeners ]] || { echo "Android ports busy: $listeners" >&2; exit 1; }
 work=$(mktemp -d)
@@ -34,8 +35,8 @@ printf 'storeFile=proof.jks\nkeyAlias=proof\nstorePassword=%s\nkeyPassword=%s\n'
 ./gradlew --no-daemon :focusblock-app:assembleDebug
 "$adb_bin" start-server
 server=1
-printf 'no\n' | "$ANDROID_HOME"/cmdline-tools/*/bin/avdmanager create avd -n proof -k "$image" -d pixel_6
-"$ANDROID_HOME/emulator/emulator" -avd proof -port "$port" -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -accel on -memory "$memory_mb" -wipe-data >"$work/boot.log" 2>&1 &
+printf 'no\n' | env ANDROID_HOME="$ZONEKIT_EMULATOR_SDK" ANDROID_SDK_ROOT="$ZONEKIT_EMULATOR_SDK" "$ZONEKIT_EMULATOR_SDK"/cmdline-tools/*/bin/avdmanager create avd -n proof -k "$image" -d pixel_6
+env ANDROID_HOME="$ZONEKIT_EMULATOR_SDK" ANDROID_SDK_ROOT="$ZONEKIT_EMULATOR_SDK" "$ZONEKIT_EMULATOR_SDK/emulator/emulator" -avd proof -port "$port" -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -accel on -memory "$memory_mb" -wipe-data >"$work/boot.log" 2>&1 &
 pid=$!
 timeout "$boot_seconds" "$adb_bin" -s "$serial" wait-for-device
 deadline=$((SECONDS+boot_seconds))
