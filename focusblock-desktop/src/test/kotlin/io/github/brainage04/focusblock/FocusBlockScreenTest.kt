@@ -125,9 +125,10 @@ class FocusBlockScreenTest {
         val phone = Phone(foreground = false, background = false)
         show(phone)
         waitFor { shows("Fine and background location permissions required") }
+        // Every check without both permissions raises the revision.
+        val checked = store.read().registrationRevision
         click("Allow precise location")
-        waitFor { shows("Allow background location") }
-        compose.waitForIdle()
+        waitFor { shows("Allow background location") && store.read().registrationRevision > checked }
         assertTrue(phone.calls.toString(), phone.calls.none { it.startsWith("register") })
         click("Allow background location")
         waitFor { "register again" in phone.calls && shows("Precise and background location allowed") }
