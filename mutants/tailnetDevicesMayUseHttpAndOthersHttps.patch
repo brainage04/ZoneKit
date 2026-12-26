@@ -1,0 +1,13 @@
+diff --git a/focusblock-shared/src/jvmShared/kotlin/io/github/brainage04/focusblock/FocusBlockClient.kt b/focusblock-shared/src/jvmShared/kotlin/io/github/brainage04/focusblock/FocusBlockClient.kt
+index 55a20b2..342fe6f 100644
+--- a/focusblock-shared/src/jvmShared/kotlin/io/github/brainage04/focusblock/FocusBlockClient.kt
++++ b/focusblock-shared/src/jvmShared/kotlin/io/github/brainage04/focusblock/FocusBlockClient.kt
+@@ -17,7 +17,7 @@ class FocusBlockClient(baseUrl: String, token: String) {
+     init {
+         val endpoint = URI(baseUrl)
+         val host = endpoint.host.trimEnd('.')
+-        require(endpoint.scheme != "http" || host.endsWith(".ts.net", ignoreCase = true) || host == LOOPBACK) {
++        require(endpoint.scheme != "http" || host.endsWith(".ts.net") || host == LOOPBACK) {
+             "HTTP requires a tailnet device hostname, not ${endpoint.host}"
+         }
+     }

@@ -1,0 +1,13 @@
+diff --git a/focusblock-shared/src/jvmShared/kotlin/io/github/brainage04/focusblock/FocusBlockScreen.kt b/focusblock-shared/src/jvmShared/kotlin/io/github/brainage04/focusblock/FocusBlockScreen.kt
+index daad734..3f55796 100644
+--- a/focusblock-shared/src/jvmShared/kotlin/io/github/brainage04/focusblock/FocusBlockScreen.kt
++++ b/focusblock-shared/src/jvmShared/kotlin/io/github/brainage04/focusblock/FocusBlockScreen.kt
+@@ -117,7 +117,7 @@ fun FocusBlockScreen(store: ZoneFileStore, phone: PhoneLocation?) {
+             busy = true
+             try {
+                 withContext(Dispatchers.IO) { store.resetRetries() }
+-                refresh(forceRegistration = true)
++                refresh()
+             } catch (e: Exception) {
+                 if (e is CancellationException) throw e
+                 message = e.message ?: e.javaClass.simpleName
