@@ -19,7 +19,7 @@ proof=$(mktemp -d -t zonekit-verify.XXXXXXXX)
 echo "proof=$proof"
 test ! -e build-proof
 setsid --fork --wait nomad-heavy --host "$host" --mem 8G --env ZONEKIT_EMULATOR_SDK="${ANDROID_VERIFY_EMULATOR_SDK:?}" --env ANDROID_HOME="$sdk" --env ANDROID_SDK_ROOT="$sdk" \
-  --lock /tmp/rco-emulator.lock --cleanup --checkout "$PWD" --fetch build-proof -- \
+  --lock /tmp/rco-emulator.lock --checkout "$PWD" --fetch build-proof -- \
   .omp/skills/verify-zonekit/drive.sh |& tee "$proof/run.log"
 mv build-proof "$proof/frames"
 ```
