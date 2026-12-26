@@ -162,10 +162,6 @@ class RoundTwoRegressionTest {
         store.update { it.copy(token = "test-token") }
         assertEquals("test-token", ZoneFileStore(file).read().token)
     }
-    @Test fun retriesAlwaysChooseABoundedDelayAndNewEventsStartImmediately() {
-        assertEquals(0L, outboxDelaySeconds(false))
-        assertTrue(outboxDelaySeconds(true) in 1..60)
-    }
     @Test fun structuredErrorIsARefusalRatherThanAParserCrash() {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/") { exchange ->

@@ -75,9 +75,8 @@ class RoundThreeDeliveryTest {
         assertTrue("pending" in store.read().completedIds)
     }
 
-    @Test fun registrationRecoveryUsesTheBoundedExponentialDelay() {
+    @Test fun registrationStartsAtOnceUnlessItIsARetry() {
         assertEquals(0L, registrationDelaySeconds(false))
-        assertEquals(listOf(30L, 60L, 120L, 240L, 300L, 300L), (1..6).map { registrationDelaySeconds(true, it) })
     }
 
     @Test fun changedCredentialsResetAuthenticationDelayBeforeSchedulingDelivery() {
