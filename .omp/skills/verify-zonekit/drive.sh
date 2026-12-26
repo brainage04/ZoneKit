@@ -27,11 +27,11 @@ cleanup() {
     rm -rf -- "$work"
 }
 trap cleanup EXIT
-mkdir .signing
-trap 'rm -rf .signing; cleanup' EXIT
+export FOCUSBLOCK_SIGNING_DIR=$work/signing
+mkdir "$FOCUSBLOCK_SIGNING_DIR"
 pass=$(head -c 24 /dev/urandom | base64)
-keytool -genkeypair -keystore .signing/proof.jks -alias proof -dname CN=Disposable -keyalg RSA -storepass "$pass" -keypass "$pass"
-printf 'storeFile=proof.jks\nkeyAlias=proof\nstorePassword=%s\nkeyPassword=%s\n' "$pass" "$pass" > .signing/signing.properties
+keytool -genkeypair -keystore "$FOCUSBLOCK_SIGNING_DIR/proof.jks" -alias proof -dname CN=Disposable -keyalg RSA -storepass "$pass" -keypass "$pass"
+printf 'storeFile=proof.jks\nkeyAlias=proof\nstorePassword=%s\nkeyPassword=%s\n' "$pass" "$pass" > "$FOCUSBLOCK_SIGNING_DIR/signing.properties"
 ./gradlew --no-daemon :focusblock-app:assembleDebug
 "$adb_bin" start-server
 server=1

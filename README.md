@@ -116,7 +116,7 @@ The bearer token lives in the same app-private store. The app does not log it. C
 
 Use the checked-in Gradle wrapper, JDK 17 and Android SDK 37.1, which Compose Multiplatform 1.13.0 needs. `./gradlew :focusblock-desktop:createDistributable` builds the desktop app and `scripts/install-desktop.sh` puts it in the app menu. The minimum Android version is API 26.
 
-Debug and release builds require the app's own `.signing/focusblock.jks` and `.signing/signing.properties` in the main checkout. The properties file contains `storeFile=focusblock.jks`, `storePassword`, `keyAlias` and `keyPassword`. Both files are gitignored. Worktrees resolve this directory through Git's common directory. Missing files fail the signing tasks (`validateSigning*`) with a message naming the file instead of using the host's debug key. Unit tests and compilation need no signing files.
+Debug and release builds require the app's own `.signing/focusblock.jks` and `.signing/signing.properties` in the main checkout. The properties file contains `storeFile=focusblock.jks`, `storePassword`, `keyAlias` and `keyPassword`. Both files are gitignored. Worktrees resolve this directory through Git's common directory. `FOCUSBLOCK_SIGNING_DIR` names another one. Missing files fail the signing tasks (`validateSigning*`) with a message naming the file instead of using the host's debug key. Unit tests and compilation need no signing files.
 
 ```sh
 ./gradlew :zones-core:test :zones-android:testDebugUnitTest :focusblock-app:testDebugUnitTest :focusblock-desktop:test :focusblock-app:assembleDebug

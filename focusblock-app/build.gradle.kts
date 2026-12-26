@@ -6,7 +6,8 @@ val commonGitDirectory = providers.exec {
     workingDir(rootProject.projectDir)
     commandLine("git", "rev-parse", "--path-format=absolute", "--git-common-dir")
 }.standardOutput.asText.get().trim()
-val signingDirectory = File(commonGitDirectory).parentFile.resolve(".signing")
+val signingDirectory = providers.environmentVariable("FOCUSBLOCK_SIGNING_DIR").map(::File).orNull
+    ?: File(commonGitDirectory).parentFile.resolve(".signing")
 val signingPropertiesFile = signingDirectory.resolve("signing.properties")
 val signingProperties = Properties().apply { if (signingPropertiesFile.isFile) signingPropertiesFile.inputStream().use(::load) }
 fun signingProperty(name: String): String = signingProperties.getProperty(name).orEmpty()
