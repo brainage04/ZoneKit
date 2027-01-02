@@ -18,12 +18,13 @@ class OutboxDrainer(private val store: ZoneFileStore) {
                 is HttpResult.Rejected -> store.complete(event.id, connection, "Rejected: ${result.reason}", requestStarted = requestStarted)
                 is HttpResult.Retryable -> {
                     val updated = store.update {
-                        if (it.deliveryConnection() != connection) it
+                        if (it.deliveryConnection() != connection || !it.webhookEnabled || it.outbox.firstOrNull()?.id != event.id) it
                         else it.copy(deliveryStatus = "Retry pending: ${result.reason}",
                             deliveryFailures = if (result.authenticationRejected) 0 else it.deliveryFailures + 1,
                             deliveryRetryDelaySeconds = deliveryFailureDelaySeconds(result.authenticationRejected, it.deliveryFailures + 1))
                     }
-                    return updated.deliveryConnection() != connection
+                    if (updated.deliveryConnection() != connection || !updated.webhookEnabled) return true
+                    if (updated.outbox.firstOrNull()?.id == event.id) return false
                 }
             }
         }

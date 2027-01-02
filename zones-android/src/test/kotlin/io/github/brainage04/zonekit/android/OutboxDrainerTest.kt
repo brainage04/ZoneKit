@@ -42,6 +42,27 @@ class OutboxDrainerTest {
             assertTrue(store.read().outbox.isEmpty())
         } finally { server.stop(0) }
     }
+    @Test fun lateFailureCannotRearmBackoffAfterAnotherWorkerDeliveredTheEvent() {
+        val store = ZoneFileStore(File(temporary.root, "overlap.json"))
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            exchange.requestBody.use { it.readBytes() }
+            store.complete("first", store.read().deliveryConnection(), "Delivered", requestStarted = store.beginServerRequest())
+            exchange.sendResponseHeaders(503, -1)
+            exchange.close()
+        }
+        server.start()
+        try {
+            store.update { it.copy(webhookEnabled = true, serverUrl = "http://127.0.0.1:${server.address.port}", token = "test-token",
+                zones = listOf(Zone("home", "Home", GeoPoint(0.0, 0.0), 150f, "home"))) }
+            store.recordManual(ZoneTransition("home", ZoneTransition.Type.EXIT, Instant.ofEpochMilli(123), "first"))
+            assertTrue(OutboxDrainer(store).drain())
+            assertEquals("Delivered", store.read().deliveryStatus)
+            assertEquals(0, store.read().deliveryFailures)
+            assertTrue(store.read().outbox.isEmpty())
+        } finally { server.stop(0) }
+    }
+
     @Test fun onlyBadEventIsDroppedAndTokenRepairReplaysTheEntireQueueInOrder() {
         val status = AtomicInteger(401)
         val sent = CopyOnWriteArrayList<Pair<String, String>>()

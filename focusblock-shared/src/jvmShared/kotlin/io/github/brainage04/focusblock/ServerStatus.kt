@@ -16,10 +16,10 @@ data class ServerStatus(val officeInside: Boolean?, val lunchTaken: Boolean?, va
     val lunchStatus: String get() = when (lunchTaken) { true -> "taken"; false -> "not taken"; null -> "unknown" }
     companion object {
         fun from(response: JsonObject?): ServerStatus {
-            val office = response?.get("state")?.jsonObject?.get("office")?.jsonObject
-            val lunch = response?.get("lunch")?.jsonObject
-            return ServerStatus(office?.get("inside")?.jsonPrimitive?.booleanOrNull,
-                lunch?.get("taken")?.jsonPrimitive?.booleanOrNull, lunch?.get("end")?.jsonPrimitive?.longOrNull)
+            val office = (response?.get("state") as? JsonObject)?.get("office") as? JsonObject
+            val lunch = response?.get("lunch") as? JsonObject
+            return ServerStatus((office?.get("inside") as? JsonPrimitive)?.booleanOrNull,
+                (lunch?.get("taken") as? JsonPrimitive)?.booleanOrNull, (lunch?.get("end") as? JsonPrimitive)?.longOrNull)
         }
     }
 }
@@ -27,15 +27,19 @@ fun connectFocusBlock(store: ZoneFileStore, baseUrl: String, token: String): Foc
     val requestStarted = store.beginServerRequest()
     val result = FocusBlockClient(baseUrl, token).state()
     if (result is FocusBlockResult.Success) {
-        store.update { applyServerResponse(it, result.body, requestStarted).copy(serverUrl = baseUrl, token = token, webhookEnabled = true,
-            deliveryRetryDelaySeconds = DELIVERY_RETRY_SECONDS, deliveryFailures = 0, registrationFailures = 0) }
+        store.update { state ->
+            val applied = applyServerResponse(state, result.body, requestStarted)
+            if (applied === state) state
+            else applied.copy(serverUrl = baseUrl, token = token, webhookEnabled = true,
+                deliveryRetryDelaySeconds = DELIVERY_RETRY_SECONDS, deliveryFailures = 0, registrationFailures = 0)
+        }
     }
     return result
 }
 fun possibleOfficeDay(response: JsonObject?, pending: List<ZoneEventDto>, now: Instant, localZone: ZoneId = ZoneId.systemDefault()): Boolean {
-    val window = try { response?.getValue("config")?.jsonObject?.getValue("departureWindow")?.jsonObject }
-        catch (_: IllegalArgumentException) { return false }
-        catch (_: NoSuchElementException) { return false }
+    val window = try {
+        response?.get("config")?.let { config -> config.jsonObject["departureWindow"]?.let { it.jsonObject } }
+    } catch (_: IllegalArgumentException) { return false }
     val zone: ZoneId
     val detector: WorkdayDepartureDetector
     try {
