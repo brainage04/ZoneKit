@@ -121,6 +121,22 @@ class ZoneFileStoreTest {
         assertEquals(failed, store.read())
     }
 
+    @Test fun deliveryWithoutStatusDoesNotEraseOrSupersedeAStatusFetch() {
+        val file = File(temporary.root, "zones.json")
+        val store = configured(file)
+        val status = Json.parseToJsonElement("""{"state":{"phase":"work"}}""").jsonObject
+        store.update { it.withServerResponse(status, 1, Instant.EPOCH) }
+        val refresh = store.beginServerRequest()
+        store.recordManual(event(ZoneTransition.Type.EXIT, "07:00:00", "exit"))
+        val ack = Json.parseToJsonElement("""{"ok":true}""").jsonObject
+        store.complete("exit", store.read().deliveryConnection(), "Delivered", ack, store.beginServerRequest())
+        val reopened = ZoneFileStore(file)
+        assertTrue(reopened.read().outbox.isEmpty())
+        assertEquals(status, reopened.read().serverResponse)
+        val newer = Json.parseToJsonElement("""{"state":{"phase":"lunch"}}""").jsonObject
+        assertEquals(newer, reopened.update { it.withServerResponse(newer, refresh) }.serverResponse)
+    }
+
     @Test fun badOptionalStatusCannotStrandAnAcknowledgedEventAfterRestart() {
         val file = File(temporary.root, "zones.json")
         val store = configured(file)
