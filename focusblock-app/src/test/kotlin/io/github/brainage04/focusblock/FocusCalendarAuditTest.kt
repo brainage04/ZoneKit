@@ -81,6 +81,39 @@ class FocusCalendarAuditTest {
         }
     }
 
+    @Test fun newerDeliveryOnOldConnectionCannotCancelAVerifiedSave() {
+        val file = File(temporary.root, "switch.json")
+        val store = ZoneStore.get(file)
+        val old = response("Old", false, "away", false)
+        val fresh = response("New", true, "work", true)
+        store.update {
+            applyServerResponse(it, old, 1).copy(serverUrl = "http://127.0.0.1:1",
+                token = "old", webhookEnabled = true)
+        }
+        store.recordManual(ZoneTransition("office", ZoneTransition.Type.ENTER, mondayNow, "arrival"))
+        val previous = store.read().deliveryConnection()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            // The old worker finishes after Save started, before the new server responds.
+            store.complete("arrival", previous, "Delivered", old, store.beginServerRequest())
+            val bytes = fresh.toString().toByteArray()
+            exchange.sendResponseHeaders(200, bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        server.start()
+        val url = "http://127.0.0.1:${server.address.port}"
+        try {
+            assertTrue(connectFocusBlock(store, url, "new") is FocusBlockResult.Success)
+        } finally { server.stop(0) }
+        val saved = Json.decodeFromString<ZoneStoreState>(file.readText())
+        assertEquals(DeliveryConnection(url, "new"), saved.deliveryConnection())
+        assertEquals("New", saved.zones.single().name)
+        assertEquals(fresh, saved.serverResponse)
+        assertTrue(saved.outbox.isEmpty())
+        assertTrue("arrival" in saved.completedIds)
+        assertTrue(store.beginServerRequest() > saved.serverRequestSequence)
+    }
+
     @Test fun localZoneResolvesInsidePresenceAndExitTimestamps() {
         val home = Zone("home", "Home", GeoPoint(0.0, 0.0), 150f, "home")
         val office = Zone("office", "Office", GeoPoint(0.0, 0.0), 150f, "office")

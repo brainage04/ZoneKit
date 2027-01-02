@@ -28,9 +28,14 @@ fun connectFocusBlock(store: ZoneFileStore, baseUrl: String, token: String): Foc
     val result = FocusBlockClient(baseUrl, token).state()
     if (result is FocusBlockResult.Success) {
         store.update { state ->
-            val applied = applyServerResponse(state, result.body, requestStarted)
-            if (applied === state) state
-            else applied.copy(serverUrl = baseUrl, token = token, webhookEnabled = true,
+            // A later delivery on the old connection can update its status, but it is not
+            // another Save. Only a more recent verified Save can supersede this one.
+            if (requestStarted < state.connectionRequestStarted) return@update state
+            val sameConnection = state.serverUrl == baseUrl && state.token == token
+            val base = if (sameConnection) state else state.copy(serverResponseStarted = 0)
+            applyServerResponse(base, result.body, requestStarted).copy(
+                serverUrl = baseUrl, token = token, webhookEnabled = true,
+                connectionRequestStarted = requestStarted,
                 deliveryRetryDelaySeconds = DELIVERY_RETRY_SECONDS, deliveryFailures = 0, registrationFailures = 0)
         }
     }

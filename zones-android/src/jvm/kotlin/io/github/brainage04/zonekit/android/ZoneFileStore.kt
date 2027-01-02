@@ -41,6 +41,7 @@ data class ZoneStoreState(
     val registrationInvalidated: Boolean = false,
     val registeredConfiguration: RegistrationConfiguration? = null,
     val registrationRevision: Long = 0,
+    val connectionRequestStarted: Long = 0,
 )
 data class DeliveryConnection(val serverUrl: String, val token: String)
 fun ZoneStoreState.deliveryConnection() = DeliveryConnection(serverUrl, token)
@@ -125,7 +126,9 @@ class ZoneFileStore internal constructor(private val file: File) {
         val acknowledged = state.copy(outbox = pending.pending(), completedIds = state.completedIds + id, deliveryStatus = status,
             deliveryRetryDelaySeconds = DELIVERY_RETRY_SECONDS, deliveryFailures = 0)
         // A valid acknowledgement is final even if the optional status cannot be dated.
-        if (response == null) return@update acknowledged
+        if (response == null || ("state" !in response && "lunch" !in response && "config" !in response)) {
+            return@update acknowledged
+        }
         try {
             acknowledged.withServerResponse(response, requestStarted, observedAt)
         } catch (_: DateTimeException) {
