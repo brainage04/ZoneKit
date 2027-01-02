@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.*
+import java.time.DateTimeException
 import java.time.Instant
 import java.time.ZoneId
 
@@ -118,12 +119,20 @@ class ZoneFileStore internal constructor(private val file: File) {
     }
     fun complete(id: String, connection: DeliveryConnection, status: String, response: JsonObject? = null,
         requestStarted: Long, observedAt: Instant = Instant.now()) = update { state ->
-        if (state.deliveryConnection() != connection || !state.webhookEnabled) return@update state
+        if (state.deliveryConnection() != connection || !state.webhookEnabled || state.outbox.none { it.id == id }) return@update state
         val pending = InMemoryZoneEventOutbox(state.outbox, state.completedIds)
         pending.markDelivered(id)
         val acknowledged = state.copy(outbox = pending.pending(), completedIds = state.completedIds + id, deliveryStatus = status,
             deliveryRetryDelaySeconds = DELIVERY_RETRY_SECONDS, deliveryFailures = 0)
-        if (response == null) acknowledged else acknowledged.withServerResponse(response, requestStarted, observedAt)
+        // A valid acknowledgement is final even if the optional status cannot be dated.
+        if (response == null) return@update acknowledged
+        try {
+            acknowledged.withServerResponse(response, requestStarted, observedAt)
+        } catch (_: DateTimeException) {
+            acknowledged
+        } catch (_: IllegalArgumentException) {
+            acknowledged
+        }
     }
     fun deliveryNeeded(): Boolean = read().canDeliver()
     fun invalidateRegistration(status: String? = null) = update { it.copy(

@@ -3,6 +3,8 @@ package io.github.brainage04.zonekit.android
 import io.github.brainage04.zonekit.*
 import java.io.File
 import java.time.Instant
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -107,6 +109,35 @@ class ZoneFileStoreTest {
         store.recordManual(recent.copy(id = "event-0"))
         assertEquals(listOf("event-0"), store.read().outbox.map { it.id })
     }
+    @Test fun duplicateCompletionDoesNotResetTheNextEventsFailureOrOverwriteItsStatus() {
+        val store = configured()
+        val connection = store.read().deliveryConnection()
+        store.recordManual(event(ZoneTransition.Type.EXIT, "07:00:00", "first"))
+        store.recordManual(event(ZoneTransition.Type.ENTER, "07:10:00", "second"))
+        val started = store.beginServerRequest()
+        store.complete("first", connection, "Delivered", requestStarted = started)
+        val failed = store.update { it.copy(deliveryFailures = 2, deliveryStatus = "Retry pending", deliveryRetryDelaySeconds = 60) }
+        store.complete("first", connection, "Rejected", requestStarted = started)
+        assertEquals(failed, store.read())
+    }
+
+    @Test fun badOptionalStatusCannotStrandAnAcknowledgedEventAfterRestart() {
+        val file = File(temporary.root, "zones.json")
+        val store = configured(file)
+        val prior = Json.parseToJsonElement("""{"config":{"departureWindow":{"timeZone":"Australia/Brisbane"}}}""").jsonObject
+        store.update { it.withServerResponse(prior, 1, Instant.EPOCH) }
+        for ((id, window) in listOf("""{"timeZone":"Not/AZone"}""", "false").withIndex()) {
+            store.recordManual(event(ZoneTransition.Type.EXIT, "07:00:00", id.toString()))
+            val reply = Json.parseToJsonElement("""{"ok":true,"config":{"departureWindow":$window}}""").jsonObject
+            store.complete(id.toString(), store.read().deliveryConnection(), "Delivered", reply, store.beginServerRequest())
+            val reopened = ZoneFileStore(file).read()
+            assertTrue(reopened.outbox.isEmpty())
+            assertTrue(id.toString() in reopened.completedIds)
+            assertEquals(prior, reopened.serverResponse)
+            assertEquals("1970-01-01", reopened.serverResponseDate)
+        }
+    }
+
     @Test fun pendingAndCompletedIdsSurviveRestoreWithoutDuplicateDelivery() {
         val file = File(temporary.root, "zones.json")
         val store = configured(file)

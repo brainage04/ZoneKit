@@ -143,8 +143,9 @@ fun FocusBlockScreen(store: ZoneFileStore, phone: PhoneLocation?) {
     }
     val date = timeZone?.let { officeDayDate(dateClock, it).date }
     val currentServer = currentServerResponse(local, dateClock)
-    val state = currentServer?.get("state")?.jsonObject
-    val office = state?.get("office")?.jsonObject
+    val state = currentServer?.get("state") as? JsonObject
+    val office = state?.get("office") as? JsonObject
+    val officeDay = (office?.get("day") as? JsonPrimitive)?.booleanOrNull
     val summary = ServerStatus.from(currentServer)
     val provisionalOfficeDay = remember(server, local.outbox, date) {
         timeZone != null && possibleOfficeDay(server, local.outbox, dateClock, timeZone)
@@ -158,11 +159,11 @@ fun FocusBlockScreen(store: ZoneFileStore, phone: PhoneLocation?) {
                 Text("Status", style = MaterialTheme.typography.titleLarge)
                 if (phone != null) Text("Local zone: $currentZone")
                 Text("Server office: ${summary.officePresence}")
-                Text("Office day: ${office?.get("day")?.jsonPrimitive?.booleanOrNull?.let { if (it) "yes" else "no" } ?: "unknown"}")
-                if (provisionalOfficeDay && office?.get("day")?.jsonPrimitive?.booleanOrNull != true) Text("Possible office day (awaiting server)")
-                Text("Phase: ${state?.get("phase")?.jsonPrimitive?.contentOrNull ?: "unknown"}")
-                Text("Reason: ${state?.get("reason")?.jsonPrimitive?.contentOrNull ?: "unknown"}")
-                Text("Ends: ${formatEnd(state?.get("phaseEnd")?.jsonPrimitive?.longOrNull)}")
+                Text("Office day: ${officeDay?.let { if (it) "yes" else "no" } ?: "unknown"}")
+                if (provisionalOfficeDay && officeDay != true) Text("Possible office day (awaiting server)")
+                Text("Phase: ${(state?.get("phase") as? JsonPrimitive)?.contentOrNull ?: "unknown"}")
+                Text("Reason: ${(state?.get("reason") as? JsonPrimitive)?.contentOrNull ?: "unknown"}")
+                Text("Ends: ${formatEnd((state?.get("phaseEnd") as? JsonPrimitive)?.longOrNull)}")
                 Text("Lunch today: ${summary.lunchStatus}")
                 Text("Lunch ends: ${formatEnd(summary.lunchEnd)}")
                 if (phone != null) {

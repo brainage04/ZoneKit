@@ -72,8 +72,12 @@ internal suspend fun bootAction(
     registration: () -> ListenableFuture<*>,
     delivery: () -> ListenableFuture<*>?,
 ) {
-    awaitScheduled(registration())
-    delivery()?.let { awaitScheduled(it) }
+    // Re-registering geofences and flushing the durable outbox are independent recovery jobs.
+    try {
+        awaitScheduled(registration())
+    } finally {
+        delivery()?.let { awaitScheduled(it) }
+    }
 }
 
 internal suspend fun geofenceAction(

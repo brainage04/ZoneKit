@@ -42,6 +42,23 @@ class ReceiverQueueTest {
             assertEquals("WorkManager database unavailable", errors.single().message)
         } finally { scope.cancel() }
     }
+    @Test fun failedBootRegistrationStillWaitsForDurableOutboxScheduling() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val errors = mutableListOf<Exception>()
+            val queue = SerialReceiverQueue(scope) { errors.add(it) }
+            val registration = SchedulingFuture()
+            val delivery = SchedulingFuture()
+            val calls = mutableListOf<String>()
+            queue.submit({ bootAction({ registration }, { calls.add("delivery"); delivery }) }, { calls.add("finished") })
+            registration.completeExceptionally(IllegalStateException("registration failed"))
+            assertEquals(listOf("delivery"), calls)
+            delivery.complete(Unit)
+            assertEquals(listOf("delivery", "finished"), calls)
+            assertEquals("registration failed", errors.single().message)
+        } finally { scope.cancel() }
+    }
+
     @Test fun bootWaitsForBothEnqueuesAndAFailedBroadcastDoesNotBlockTheNext() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {
